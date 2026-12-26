@@ -533,7 +533,7 @@
                     <div class="slider-grid">
                         <div class="slider-card">
                             <label><span>🏷️ 挑戰任務標題：</span></label>
-                            <input type="text" id="cfg-title" value="九九乘法基礎特訓" style="width:100%; padding:7px; font-size:15px; font-weight:bold; border:2px solid #bdc3c7; border-radius:6px; box-sizing:border-box;">
+                            <input type="text" id="cfg-title" value="" placeholder="請輸入單元名稱（必填），或點上方範本" style="width:100%; padding:7px; font-size:15px; font-weight:bold; border:2px solid #bdc3c7; border-radius:6px; box-sizing:border-box;">
                         </div>
                         <div class="slider-card">
                             <label><span>🎯 答題輸入判定方式 (皆具防亂猜鎖定)：</span></label>
@@ -1361,7 +1361,7 @@
                 const data = await res.json();
                 if (data.status === 'success') {
                     showToast(data.message);
-                    enterAdminDashboard(code, pin, !!adminSession.isSuperAdmin, defaultCfg);
+                    enterAdminDashboard(code, pin, !!adminSession.isSuperAdmin, Object.assign({}, defaultCfg, { title: '', listOnHome: true, _blankNew: true })); if (typeof switchAdminTab === 'function') switchAdminTab('tasks');   /* 新代碼：後台從空白開始（雲端先放預設題庫，老師按儲存才換成新題目） */;
                 } else {
                     showToast(data.message || '建立失敗');
                 }
@@ -1428,7 +1428,7 @@
         }
 
         function loadConfigToUI(c) {
-            document.getElementById('cfg-title').value = c.title || "心算特訓";
+            document.getElementById('cfg-title').value = c.title || "";
             document.getElementById('cfg-input-mode').value = c.inputMode || "auto";
             document.getElementById('cfg-target').value = c.targetScore || 100;
             document.getElementById('cfg-time').value = c.time || 300;
@@ -1570,6 +1570,9 @@
             }
         }
         async function saveRoomConfigToCloud() {
+            // v2026-12：單元名稱必填（新代碼一開始是空白名稱）
+            { const _t = document.getElementById('cfg-title');
+              if (_t && !_t.value.trim()) { showToast('⚠️ 請先輸入「單元名稱」再儲存！（也可以點上方範本快速套用）'); _t.focus(); _t.style.outline = '4px solid #f59e0b'; setTimeout(() => { _t.style.outline = ''; }, 2500); return false; } }
             const cfg = readConfigFromUI(); currentConfig = cfg;
             showToast(`☁️ 正在發布設定至代碼 [${adminSession.roomCode}]...`);
             try {
