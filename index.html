@@ -1361,7 +1361,7 @@
                 const data = await res.json();
                 if (data.status === 'success') {
                     showToast(data.message);
-                    enterAdminDashboard(code, pin, !!adminSession.isSuperAdmin, Object.assign({}, defaultCfg, { title: '', listOnHome: true, _blankNew: true })); if (typeof switchAdminTab === 'function') switchAdminTab('tasks');   /* 新代碼：後台從空白開始（雲端先放預設題庫，老師按儲存才換成新題目） */;
+                    enterAdminDashboard(code, pin, !!adminSession.isSuperAdmin, Object.assign({}, defaultCfg, { title: '', listOnHome: true, _blankNew: true, addsub: Object.assign({}, defaultCfg.addsub, { enabled: false }), muldiv: Object.assign({}, defaultCfg.muldiv, { enabled: false }), mix: Object.assign({}, defaultCfg.mix, { enabled: false }), adv: Object.assign({}, defaultCfg.adv, { enabled: false }) })); if (typeof switchAdminTab === 'function') switchAdminTab('tasks');   /* 新代碼：後台從空白開始（雲端先放預設題庫，老師按儲存才換成新題目） */;
                 } else {
                     showToast(data.message || '建立失敗');
                 }
@@ -1423,6 +1423,8 @@
             else if (name === 'g3_muldiv') { c.title = "小三：乘除整除與求餘數"; c.speed = 2; c.muldiv = { enabled: true, mul99: true, tables: [4,6,7,8,9], mul2d1d: true, mul2dMax: 35, mulRound: true, divBasic: true, div2d1d: false, divRem: true }; }
             else if (name === 'g4_mix') { c.title = "小四：四則混合與湊百巧算"; c.speed = 2; c.muldiv.enabled = false; c.mix = { enabled: true, make100: true, golden: true, order: true, unknown: true }; }
             else if (name === 'g56_adv') { c.title = "高年級：小數、分數與 3.14 特訓"; c.speed = 2; c.muldiv.enabled = false; c.adv = { enabled: true, decAddSub: true, decMul: true, pi: true, frac: true, square: true }; }
+            // 套用範本只換題型、標題、速度；公開設定、班級限制、暫停/語音等其他設定保留老師原本的選擇
+            try { const cur = readConfigFromUI(); Object.keys(cur).forEach(k => { if (!['title', 'speed', 'addsub', 'muldiv', 'mix', 'adv'].includes(k)) c[k] = cur[k]; }); } catch (e) {}
             loadConfigToUI(c);
             showToast(`✨ 已套用範本：「${c.title}」！`);
         }
@@ -1561,6 +1563,7 @@
         function updateLivePreview() {
             const cfg = readConfigFromUI(), container = document.getElementById('live-preview-list');
             container.innerHTML = '';
+            if (!['addsub', 'muldiv', 'mix', 'adv'].some(k => cfg[k] && cfg[k].enabled)) { container.innerHTML = '<div class="preview-item">👆 還沒選題型：請先點上方一個年級範本，或打開下方任一模組</div>'; return; }
             for (let i = 0; i < 4; i++) {
                 const item = generateMathQuestion(cfg, 0), hint = buildScaffoldHint(item.q);
                 const div = document.createElement('div');
@@ -1573,6 +1576,9 @@
             // v2026-12：單元名稱必填（新代碼一開始是空白名稱）
             { const _t = document.getElementById('cfg-title');
               if (_t && !_t.value.trim()) { showToast('⚠️ 請先輸入「單元名稱」再儲存！（也可以點上方範本快速套用）'); _t.focus(); _t.style.outline = '4px solid #f59e0b'; setTimeout(() => { _t.style.outline = ''; }, 2500); return false; } }
+            // 沒選任何題型（模組 A～D 都沒打開）就不能存檔
+            { const _c = readConfigFromUI();
+              if (!['addsub', 'muldiv', 'mix', 'adv'].some(k => _c[k] && _c[k].enabled)) { showToast('⚠️ 還沒選題型：請點上方一個「年級心算範本」，或打開下方至少一個模組'); const pb = document.querySelector('.preset-bar'); if (pb) { pb.scrollIntoView({ block: 'center', behavior: 'smooth' }); pb.style.outline = '4px solid #f59e0b'; setTimeout(() => { pb.style.outline = ''; }, 2500); } return false; } }
             const cfg = readConfigFromUI(); currentConfig = cfg;
             showToast(`☁️ 正在發布設定至代碼 [${adminSession.roomCode}]...`);
             try {
